@@ -5121,6 +5121,36 @@ TASTELABS = OAuthProvider(
     probe_path="/v2/account",  # free; an invalid key gets 401 UNAUTHORIZED
 )
 
+GANTRY = OAuthProvider(
+    service="gantry",
+    display_name="Gantry",
+    auth_kind="key",
+    token_label="API key",
+    token_placeholder="your Gantry API key (cg_live_...)",
+    token_header="X-API-Key",
+    token_format="{secret}",
+    setup_url="https://app.gantry.health/signup?plan=sandbox",
+    setup_action_label="Get your Gantry API key",
+    setup_steps=(
+        "Sign up at app.gantry.health with a work email, or sign in.",
+        "Open Connect, choose Add connector, then Gantry REST API, and name the key.",
+        "Copy the key. It starts with cg_live_ and is shown once.",
+    ),
+    setup_note=(
+        "A free Sandbox key reads a curated sample of the data; records outside it answer 404. "
+        "Paid plans read the full data. A plan key is not billed per call."
+    ),
+    auth_uri="", token_uri="",
+    scopes={},
+    client_id_setting="", client_secret_setting="",
+    category="Enrichment",
+    summary="Look up US healthcare organizations, facilities and clinicians: affiliations, leaders, "
+            "ownership, compliance records and hiring.",
+    base_url="https://api.gantry.health/v1",
+    docs_url="https://docs.gantry.health/developers/api/",
+    probe_path="/disciplines",  # free; an invalid key gets 401 invalid_key
+)
+
 REGISTRY: dict[str, OAuthProvider] = {
     p.service: p
     for p in (
@@ -5144,6 +5174,7 @@ REGISTRY: dict[str, OAuthProvider] = {
         LUSHA, CORESIGNAL, DIFFBOT, THECOMPANIESAPI, LEADMAGIC, ENRICHLAYER, FIBER_AI, CRUSTDATA, THEIRSTACK, JOBSPIPE, AVIATO,
         COMPANYENRICH, FUNDABLE, CORPOAPI, OCEANIO, ADYNTEL, TOMBA, TRESTLEIQ, HLRLOOKUP, FORAGER, PREDICTLEADS, FINDYMAIL, MILLIONPHONES, DESCOVO, DATALEGION, UPCELL, SURFE, ANYMAILFINDER, ENROW, FILTRAT, FILTRAT_FINDER, DROPCONTACT, BRANDDEV, ICYPEAS, LEADSFORGE, MAPSDATA, FIRMABLE,
         INFLUENCERSCLUB, LEEWOU, VILLAGE,
+        GANTRY,
         # Places: intent-scored local search
         ATLY,
         # Market data API-key providers

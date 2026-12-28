@@ -1,0 +1,341 @@
+provider: gantry
+source:
+  docs: https://docs.gantry.health/developers/api/
+  openapi: https://api.gantry.health/openapi.json
+  curated: 2026-12-28
+limits: "90 requests per 60 seconds on Sandbox, 1200 on paid plans, per account"
+pricing_url: https://gantry.health/pricing/
+defaults:
+  provenance: {source: docs, source_url: 'https://docs.gantry.health/developers/agentic-payments/', checked: '2026-12-28', confidence: documented}
+proposed_capabilities:
+  health.providers.search: "Search healthcare organizations, facilities and clinicians by name or NPI"
+  health.organizations.detail: "Get one healthcare organization's profile"
+  health.facilities.list: "List an organization's healthcare facilities"
+  health.facilities.search: "Find healthcare facilities by location and type"
+  health.facilities.detail: "Get one healthcare facility's profile"
+  health.ownership.detail: "See who owns a healthcare organization"
+  health.compliance.detail: "Check an organization for program exclusions"
+  health.enforcement.search: "Search drug enforcement actions"
+  companies.hiring.detail: "Summarize how much a company is hiring, for what and at what pay"
+proposed_people_data:
+  health.providers.search: true
+  health.organizations.detail: true
+  health.facilities.list: true
+  health.facilities.search: true
+  health.facilities.detail: true
+  health.ownership.detail: true
+  health.compliance.detail: true
+  health.enforcement.search: true
+  companies.hiring.detail: false
+endpoints:
+  - id: gantry.health.providers.search
+    added: '2026-12-28'
+    capability: health.providers.search
+    scope: any_account
+    method: GET
+    path: /search/
+    name: "Search healthcare records"
+    summary: "Search US healthcare organizations, facilities and clinicians by name or NPI, returning ids for the other tools"
+    input:
+      queryParams:
+        q: {type: string, required: true, note: "a name, optionally with city or state, or an NPI", example: "Mayo Clinic"}
+        type: {type: string, required: false, enum: [all, organization, facility, person, provider, both], note: "default all", example: "organization"}
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
+    test_request:
+      queryParams: {q: "Mayo Clinic", type: organization, limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/search/#get_search
+
+  - id: gantry.companies.enrich
+    added: '2026-12-28'
+    people_data: true
+    capability: companies.enrich
+    scope: any_account
+    method: GET
+    path: /lookup/domain
+    name: "Match a website domain"
+    summary: "Match a website domain to the US healthcare organization, facilities and people behind it"
+    input:
+      queryParams:
+        host: {type: string, required: true, minLength: 3, maxLength: 253, note: "a hostname without scheme or path", example: "mayoclinic.org"}
+    test_request:
+      queryParams: {host: "mayoclinic.org"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    bill: {miss: charged}
+    miss: {when: {path: response.matched, op: equals, value: false}}
+    docs_url: https://docs.gantry.health/developers/api/reference/lookup/#get_lookup_domain
+
+  - id: gantry.health.organizations.detail
+    added: '2026-12-28'
+    capability: health.organizations.detail
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}
+    name: "Organization profile"
+    summary: "Get one US healthcare organization: identity, website, social links and its place in the hierarchy"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    miss: {status: [404], means: "no organization with this id is visible to the key"}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id
+
+  - id: gantry.health.facilities.list
+    added: '2026-12-28'
+    capability: health.facilities.list
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/facilities
+    name: "Organization facilities"
+    summary: "List the facilities an organization operates, one row per physical location"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams:
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        offset: {type: integer, required: false, min: 0, max: 10000, note: "rows to skip, default 0", example: 0}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams: {limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_facilities
+
+  - id: gantry.people.search
+    added: '2026-12-28'
+    capability: people.search
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/people
+    name: "Organization clinicians"
+    summary: "List the clinicians affiliated with a healthcare organization's facilities"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams:
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        offset: {type: integer, required: false, min: 0, max: 10000, note: "rows to skip, default 0", example: 0}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams: {limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_people
+
+  - id: gantry.people.decision_makers
+    added: '2026-12-28'
+    capability: people.decision_makers
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/decision-makers
+    name: "Owners, officers and managers"
+    summary: "List an organization's owners, managing employees, officers and board members"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams:
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        offset: {type: integer, required: false, min: 0, max: 10000, note: "rows to skip, default 0", example: 0}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams: {limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_decision_makers
+
+  - id: gantry.people.decision_makers.key_people
+    added: '2026-12-28'
+    capability: people.decision_makers
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/key-people
+    name: "Published leadership"
+    summary: "List the leaders an organization names itself, such as executives and directors"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams:
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        offset: {type: integer, required: false, min: 0, max: 10000, note: "rows to skip, default 0", example: 0}
+        include_former: {type: boolean, required: false, note: "default false", example: false}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams: {limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_key_people
+
+  - id: gantry.health.ownership.detail
+    added: '2026-12-28'
+    capability: health.ownership.detail
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/ownership
+    name: "Ownership"
+    summary: "Get who owns a healthcare organization: parent chain, investors and holdings"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+      queryParams:
+        history: {type: boolean, required: false, note: "include past ownership, default false", example: false}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    miss: {status: [404], means: "no organization with this id is visible to the key"}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_ownership
+
+  - id: gantry.health.compliance.detail
+    added: '2026-12-28'
+    capability: health.compliance.detail
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/compliance
+    name: "Compliance records"
+    summary: "Get program exclusions and reinstatements recorded against a healthcare organization"
+    note: "clear: true means nothing is on record for the organization; it is not a certification."
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    miss: {status: [404], means: "no organization with this id is visible to the key"}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_compliance
+
+  - id: gantry.companies.hiring.detail
+    added: '2026-12-28'
+    capability: companies.hiring.detail
+    scope: any_account
+    method: GET
+    path: /organizations/{org_id}/hiring
+    name: "Hiring summary"
+    summary: "Get a healthcare organization's open-role count, hiring trend, role mix and published pay"
+    input:
+      pathParams:
+        org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    test_request:
+      pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    bill: {miss: charged}
+    miss: {when: {path: response.hasSignals, op: equals, value: false}}
+    docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_hiring
+
+  - id: gantry.health.facilities.search
+    added: '2026-12-28'
+    capability: health.facilities.search
+    scope: any_account
+    method: GET
+    path: /facilities/
+    name: "Search facilities"
+    summary: "Find US healthcare facilities by state, city, ZIP code and facility type"
+    input:
+      queryParams:
+        state: {type: string, required: false, note: "two-letter state code", example: "MN"}
+        city: {type: string, required: false, example: "Rochester"}
+        zip: {type: string, required: false, note: "ZIP code", example: "55905"}
+        facility_type: {type: string, required: false, example: "hospital"}
+        radius_miles: {type: integer, required: false, min: 0, note: "widens a zip search", example: 25}
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
+    test_request:
+      queryParams: {state: "MN", city: "Rochester", limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/facilities/#get_facilities
+
+  - id: gantry.health.facilities.detail
+    added: '2026-12-28'
+    capability: health.facilities.detail
+    scope: any_account
+    method: GET
+    path: /facilities/{facility_id}
+    name: "Facility profile"
+    summary: "Get one US healthcare facility: address, contact details, type and current staff"
+    input:
+      pathParams:
+        facility_id: {type: string, required: true, note: "Gantry facility id or NPI from search", example: "1164063707"}
+    test_request:
+      pathParams: {facility_id: "1164063707"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    miss: {status: [404], means: "no facility with this id is visible to the key"}
+    docs_url: https://docs.gantry.health/developers/api/reference/facilities/#get_facilities_by_facility_id
+
+  - id: gantry.people.search.experts
+    added: '2026-12-28'
+    capability: people.search
+    scope: any_account
+    method: GET
+    path: /experts/search
+    name: "Search medical experts"
+    summary: "Find clinicians and researchers by name, specialty, therapeutic area, state or health system, ranked by published influence"
+    input:
+      queryParams:
+        q: {type: string, required: false, note: "free text", example: "Eric Topol"}
+        specialty: {type: string, required: false, example: "Cardiology"}
+        therapeutic_area: {type: string, required: false, example: "oncology"}
+        state: {type: string, required: false, note: "two-letter state code", example: "CA"}
+        health_system: {type: string, required: false, example: "Mayo Clinic"}
+        page: {type: integer, required: false, min: 1, note: "default 1", example: 1}
+        page_size: {type: integer, required: false, min: 1, max: 100, note: "rows to return, default 25", example: 10}
+    test_request:
+      queryParams: {q: "Eric Topol", page_size: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.page_size, default: {value: 25, source: docs}, max: 100}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/experts/#get_experts_search
+
+  - id: gantry.people.enrich
+    added: '2026-12-28'
+    capability: people.enrich
+    scope: any_account
+    method: GET
+    path: /people/{person_id}
+    name: "Clinician profile"
+    summary: "Get a clinician's profile from their NPI: specialty, affiliations and public links"
+    input:
+      pathParams:
+        person_id: {type: string, required: true, note: "a 10-digit NPI or a Gantry person id", example: "1487723714"}
+    test_request:
+      pathParams: {person_id: "1487723714"}
+    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
+    miss: {status: [404], means: "no person with this id is visible to the key"}
+    docs_url: https://docs.gantry.health/developers/api/reference/people/#get_people_by_person_id
+
+  - id: gantry.health.enforcement.search
+    added: '2026-12-28'
+    capability: health.enforcement.search
+    scope: any_account
+    method: GET
+    path: /enforcement/
+    name: "Drug enforcement actions"
+    summary: "Search federal drug enforcement actions against practitioners and pharmacies, newest first, with the published record"
+    input:
+      queryParams:
+        respondent: {type: string, required: false, note: "name of the practitioner or business", example: "Walgreens"}
+        action_type: {type: string, required: false, example: ""}
+        limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
+        cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
+    test_request:
+      queryParams: {respondent: "Walgreens", limit: 1}
+    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
+    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
+    bill: {miss: charged}
+    miss: {when: {path: response.items, op: empty}}
+    docs_url: https://docs.gantry.health/developers/api/reference/enforcement/#get_enforcement

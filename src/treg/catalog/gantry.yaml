@@ -303,11 +303,11 @@ endpoints:
     summary: "Search federal drug enforcement actions against practitioners and pharmacies, newest first, with the published record"
     input:
       queryParams:
-        respondent: {type: string, required: false, note: "name of the practitioner or business", example: "Walgreens"}
+        respondent: {type: string, required: false, note: "name of the practitioner or business", example: "pharmacy"}
         action_type: {type: string, required: false, example: ""}
         limit: {type: integer, required: false, min: 1, max: 200, note: "rows to return, default 50", example: 10}
         cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
     test_request:
-      queryParams: {respondent: "Walgreens", limit: 1}
+      queryParams: {respondent: "pharmacy", limit: 1}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/enforcement/#get_enforcement

@@ -1,3 +1,7 @@
+# Prices are for a Gantry plan key, which is what these rows call: no plan bills per request.
+# Separately, https://api.gantry.health/agent/v1 serves the same paths with no account, paid per request
+# (x402 or MPP): $0.05 a lookup; $0.005 a list row, $0.01 minimum. Those are not key-call prices.
+# https://docs.gantry.health/developers/agentic-payments/
 provider: gantry
 source:
   docs: https://docs.gantry.health/developers/api/
@@ -6,7 +10,8 @@ source:
 limits: "90 requests per 60 seconds on Sandbox, 1200 on paid plans, per account"
 pricing_url: https://gantry.health/pricing/
 defaults:
-  provenance: {source: docs, source_url: 'https://docs.gantry.health/developers/agentic-payments/', checked: '2026-12-28', confidence: documented}
+  price: {value: '0', currency: USD, unit: call, note: "Included in your Gantry plan (Sandbox $0; Pro $930 per seat a month, or $791 billed yearly; Enterprise custom): no per-call charge. https://gantry.health/pricing/"}
+  provenance: {source: docs, source_url: 'https://gantry.health/pricing/', checked: '2026-12-29', confidence: documented}
 proposed_capabilities:
   health.providers.search: "Search healthcare organizations, facilities and clinicians by name or NPI"
   health.organizations.detail: "Get one healthcare organization's profile"
@@ -44,9 +49,6 @@ endpoints:
         cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
     test_request:
       queryParams: {q: "Mayo Clinic", type: organization, limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/search/#get_search
 
@@ -64,8 +66,6 @@ endpoints:
         host: {type: string, required: true, minLength: 3, maxLength: 253, note: "a hostname without scheme or path", example: "mayoclinic.org"}
     test_request:
       queryParams: {host: "mayoclinic.org"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
-    bill: {miss: charged}
     miss: {when: {path: response.matched, op: equals, value: false}}
     docs_url: https://docs.gantry.health/developers/api/reference/lookup/#get_lookup_domain
 
@@ -82,7 +82,6 @@ endpoints:
         org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
     miss: {status: [404], means: "no organization with this id is visible to the key"}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id
 
@@ -103,9 +102,6 @@ endpoints:
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
       queryParams: {limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_facilities
 
@@ -126,9 +122,6 @@ endpoints:
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
       queryParams: {limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_people
 
@@ -149,9 +142,6 @@ endpoints:
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
       queryParams: {limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_decision_makers
 
@@ -173,9 +163,6 @@ endpoints:
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
       queryParams: {limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_key_people
 
@@ -194,7 +181,6 @@ endpoints:
         history: {type: boolean, required: false, note: "include past ownership, default false", example: false}
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
     miss: {status: [404], means: "no organization with this id is visible to the key"}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_ownership
 
@@ -212,7 +198,6 @@ endpoints:
         org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
     miss: {status: [404], means: "no organization with this id is visible to the key"}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_compliance
 
@@ -229,8 +214,6 @@ endpoints:
         org_id: {type: string, required: true, note: "Gantry organization id from search or lookup", example: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
     test_request:
       pathParams: {org_id: "gxJOzNDe1zWvW_vnW08eAiZAk5qYVwKms615zRRWnOAND74ztK7n-swQSmkg"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
-    bill: {miss: charged}
     miss: {when: {path: response.hasSignals, op: equals, value: false}}
     docs_url: https://docs.gantry.health/developers/api/reference/organizations/#get_organizations_by_org_id_hiring
 
@@ -253,9 +236,6 @@ endpoints:
         cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
     test_request:
       queryParams: {state: "MN", city: "Rochester", limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/facilities/#get_facilities
 
@@ -272,7 +252,6 @@ endpoints:
         facility_id: {type: string, required: true, note: "Gantry facility id or NPI from search", example: "1164063707"}
     test_request:
       pathParams: {facility_id: "1164063707"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
     miss: {status: [404], means: "no facility with this id is visible to the key"}
     docs_url: https://docs.gantry.health/developers/api/reference/facilities/#get_facilities_by_facility_id
 
@@ -295,9 +274,6 @@ endpoints:
         page_size: {type: integer, required: false, min: 1, max: 100, note: "rows to return, default 25", example: 10}
     test_request:
       queryParams: {q: "Eric Topol", page_size: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.page_size, default: {value: 25, source: docs}, max: 100}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/experts/#get_experts_search
 
@@ -314,7 +290,6 @@ endpoints:
         person_id: {type: string, required: true, note: "a 10-digit NPI or a Gantry person id", example: "1487723714"}
     test_request:
       pathParams: {person_id: "1487723714"}
-    price: {value: '0.05', currency: USD, per: 1, unit: call, note: "No-account rate; a Gantry plan key is not billed per call"}
     miss: {status: [404], means: "no person with this id is visible to the key"}
     docs_url: https://docs.gantry.health/developers/api/reference/people/#get_people_by_person_id
 
@@ -334,8 +309,5 @@ endpoints:
         cursor: {type: string, required: false, note: "page.next_cursor of the previous page", example: ""}
     test_request:
       queryParams: {respondent: "Walgreens", limit: 1}
-    price: {value: '0.01', currency: USD, per: 2, unit: row, round: up, note: "No-account rate, on the rows asked for; a Gantry plan key is not billed per call"}
-    reserve: {rows: {param: query.limit, default: {value: 50, source: docs}, max: 200}}
-    bill: {miss: charged}
     miss: {when: {path: response.items, op: empty}}
     docs_url: https://docs.gantry.health/developers/api/reference/enforcement/#get_enforcement
